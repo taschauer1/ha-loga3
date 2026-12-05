@@ -44,7 +44,7 @@
           "disable": "Turn export off"
         },
         "data_description": {
-          "home_url": "Base address of the receiver; the integration posts to <address>ingest/work-time.",
+          "home_url": "Base address of the receiver; the integration posts to this address plus ingest/work-time.",
           "home_token": "Sent as Bearer token."
         }
       }

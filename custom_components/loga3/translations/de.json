@@ -44,7 +44,7 @@
           "disable": "Übertragung ausschalten"
         },
         "data_description": {
-          "home_url": "Basisadresse des Empfängers; die Integration sendet an <Adresse>ingest/work-time.",
+          "home_url": "Basisadresse des Empfängers; die Integration sendet an diese Adresse plus ingest/work-time.",
           "home_token": "Wird als Bearer-Token mitgeschickt."
         }
       }
