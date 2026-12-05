@@ -1,0 +1,14 @@
+{
+  "domain": "loga3",
+  "name": "LOGA3",
+  "codeowners": ["@taschauer1"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/taschauer1/ha-loga3",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/taschauer1/ha-loga3/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.2.0"
+}

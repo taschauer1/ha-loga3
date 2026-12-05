@@ -1,0 +1,113 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "LOGA3",
+        "description": "Your LOGA3 login (as in the browser). The login is checked once and stored only in Home Assistant. A wrong password is never retried automatically, so the account cannot get locked.",
+        "data": {
+          "url": "LOGA address",
+          "username": "User name",
+          "password": "Password"
+        },
+        "data_description": {
+          "url": "Address of the LOGA start page, e.g. {example}"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Renew password",
+        "description": "The login for {username} was rejected. Fetching is paused until the new password is entered.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Login rejected (user name, password or account locked).",
+      "cannot_connect": "LOGA not reachable or not recognized (check the address).",
+      "invalid_url": "The address must start with https://."
+    },
+    "abort": {
+      "already_configured": "Already configured.",
+      "reauth_successful": "Password saved, fetching resumes."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "LOGA3 options",
+        "description": "Calendar: absences except public holidays and sick leave, unless enabled here.\n\nExport (optional): after every fetch the day's state (bookings, time account, remaining vacation, all absences) is sent to your own service, see the README. Export configured: {state}. An empty token field keeps the stored token.",
+        "data": {
+          "include_holidays": "Show public holidays in the calendar",
+          "include_sick_leave": "Show sick leave in the calendar",
+          "home_url": "Export address",
+          "home_token": "Export token",
+          "disable": "Turn export off"
+        },
+        "data_description": {
+          "home_url": "Base address of the receiver; the integration posts to <address>ingest/work-time.",
+          "home_token": "Sent as Bearer token."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "The address must start with https://."
+    }
+  },
+  "entity": {
+    "calendar": {
+      "absences": {
+        "name": "Absences"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Fetch",
+        "state": {
+          "idle": "Not fetched yet",
+          "ok": "Up to date",
+          "login_failed": "Login rejected",
+          "error": "LOGA not reachable"
+        }
+      },
+      "vacation_left": {
+        "name": "Remaining vacation"
+      },
+      "balance": {
+        "name": "Time account"
+      },
+      "presence": {
+        "name": "Presence",
+        "state": {
+          "out": "Away",
+          "work": "Present",
+          "pause": "Break"
+        }
+      },
+      "worked_today": {
+        "name": "Working time today"
+      },
+      "payslip": {
+        "name": "Latest payslip"
+      },
+      "tasks": {
+        "name": "Open tasks"
+      },
+      "ideas": {
+        "name": "Unread ideas"
+      },
+      "messages": {
+        "name": "Messages"
+      }
+    },
+    "button": {
+      "fetch": {
+        "name": "Fetch now"
+      }
+    }
+  },
+  "exceptions": {
+    "fetch_not_possible": {
+      "message": "Fetching is not possible right now (already running, less than 2 minutes since the last fetch, or the password is missing)."
+    }
+  }
+}

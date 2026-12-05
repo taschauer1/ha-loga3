@@ -1,0 +1,113 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "LOGA3",
+        "description": "Zugang zu LOGA3 (wie im Browser). Geprüft wird einmal die Anmeldung; gespeichert nur in Home Assistant. Ein falsches Kennwort wird nie automatisch wiederholt, damit das Konto nicht gesperrt wird.",
+        "data": {
+          "url": "LOGA-Adresse",
+          "username": "Benutzer",
+          "password": "Kennwort"
+        },
+        "data_description": {
+          "url": "Adresse der LOGA-Startseite, z. B. {example}"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Kennwort erneuern",
+        "description": "Die Anmeldung für {username} wurde abgelehnt. Der Abruf ruht, bis das neue Kennwort eingegeben ist.",
+        "data": {
+          "password": "Kennwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Anmeldung abgelehnt (Benutzer, Kennwort oder Konto gesperrt).",
+      "cannot_connect": "LOGA nicht erreichbar oder nicht erkannt (Adresse prüfen).",
+      "invalid_url": "Die Adresse muss mit https:// beginnen."
+    },
+    "abort": {
+      "already_configured": "Bereits eingerichtet.",
+      "reauth_successful": "Kennwort gespeichert, der Abruf läuft wieder."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "LOGA3-Optionen",
+        "description": "Kalender: Abwesenheiten ohne Feiertage und Krankenstand, außer sie sind hier eingeschaltet.\n\nÜbertragung (optional): Nach jedem Abruf geht der Stand des Tages (Buchungen, Zeitkonto, Resturlaub, alle Abwesenheiten) an einen eigenen Dienst, siehe README. Übertragung eingerichtet: {state}. Ein leeres Token-Feld behält das gespeicherte.",
+        "data": {
+          "include_holidays": "Feiertage im Kalender zeigen",
+          "include_sick_leave": "Krankenstand im Kalender zeigen",
+          "home_url": "Adresse für die Übertragung",
+          "home_token": "Token für die Übertragung",
+          "disable": "Übertragung ausschalten"
+        },
+        "data_description": {
+          "home_url": "Basisadresse des Empfängers; die Integration sendet an <Adresse>ingest/work-time.",
+          "home_token": "Wird als Bearer-Token mitgeschickt."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Die Adresse muss mit https:// beginnen."
+    }
+  },
+  "entity": {
+    "calendar": {
+      "absences": {
+        "name": "Abwesenheiten"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Abruf",
+        "state": {
+          "idle": "Noch nicht abgerufen",
+          "ok": "Aktuell",
+          "login_failed": "Anmeldung abgelehnt",
+          "error": "LOGA nicht erreichbar"
+        }
+      },
+      "vacation_left": {
+        "name": "Resturlaub"
+      },
+      "balance": {
+        "name": "Zeitkonto"
+      },
+      "presence": {
+        "name": "Anwesenheit",
+        "state": {
+          "out": "Nicht da",
+          "work": "Anwesend",
+          "pause": "Pause"
+        }
+      },
+      "worked_today": {
+        "name": "Arbeitszeit heute"
+      },
+      "payslip": {
+        "name": "Letzte Abrechnung"
+      },
+      "tasks": {
+        "name": "Offene Aufgaben"
+      },
+      "ideas": {
+        "name": "Ungelesene Ideen"
+      },
+      "messages": {
+        "name": "Mitteilungen"
+      }
+    },
+    "button": {
+      "fetch": {
+        "name": "Jetzt abrufen"
+      }
+    }
+  },
+  "exceptions": {
+    "fetch_not_possible": {
+      "message": "Abruf gerade nicht möglich (läuft schon, liegt keine 2 Minuten zurück oder das Kennwort fehlt)."
+    }
+  }
+}
