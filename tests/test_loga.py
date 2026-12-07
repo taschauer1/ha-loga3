@@ -228,6 +228,32 @@ def test_empty_account_list_keeps_the_last_balance():
     assert worktime.accounts_or_previous(fresh, previous) == {"Saldo Vortag": 104.5}
 
 
+def test_started_absences_stay_when_loga_drops_them():
+    def a(kind, start, last):
+        return absences.Absence(kind=kind, start=date.fromisoformat(start), last=date.fromisoformat(last))
+
+    today = date(2026, 12, 7)
+    since = date(2026, 11, 1)
+    previous = [
+        a("Urlaub", "2026-10-20", "2026-10-31"),  # before the window: dropped
+        a("Urlaub", "2026-11-10", "2026-11-12"),  # past, in the window: kept
+        a("Urlaub", "2026-12-07", "2026-12-07"),  # today: kept although LOGA no longer returns it
+        a("Urlaub", "2026-12-05", "2026-12-09"),  # running: kept
+        a("Urlaub", "2026-12-15", "2026-12-15"),  # future and missing: cancelled
+        a("Urlaub", "2026-12-23", "2026-12-23"),
+    ]
+    fetched = [a("Urlaub", "2026-12-23", "2026-12-23"), a("Zeitausgleich", "2026-12-24", "2026-12-24")]
+    result = absences.keep_started(previous, fetched, today, since)
+    assert [(x.start.isoformat(), x.last.isoformat()) for x in result] == [
+        ("2026-11-10", "2026-11-12"),
+        ("2026-12-05", "2026-12-09"),
+        ("2026-12-07", "2026-12-07"),
+        ("2026-12-23", "2026-12-23"),
+        ("2026-12-24", "2026-12-24"),
+    ]
+    assert absences.keep_started([], fetched, today, since) == fetched
+
+
 def test_calendar_filter_follows_the_options():
     every = absences.parse(EVENTS, wanted=bool)
     data = Data(absences=absences.parse(EVENTS), work_absences=every, work_absences_known=True)

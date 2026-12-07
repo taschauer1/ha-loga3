@@ -78,6 +78,20 @@ def select(items: list[Absence], holidays: bool = False, sick_leave: bool = Fals
     return [a for a in items if is_wanted(a.kind, holidays, sick_leave)]
 
 
+def keep_started(previous: list[Absence], fetched: list[Absence], today: date, since: date) -> list[Absence]:
+    """The fetched absences plus known ones that have already begun (start <= today, last >= since).
+
+    LOGA's calendar only returns absences that have not started yet: on the first day of a vacation it is no
+    longer in the response (seen 2026-12-07). A missing absence therefore only counts as cancelled while it is
+    still in the future; one that has begun stays as last known.
+    """
+    found = {a.key: a for a in fetched}
+    for absence in previous:
+        if absence.key not in found and absence.start <= today and absence.last >= since:
+            found[absence.key] = absence
+    return sorted(found.values(), key=lambda a: (a.start, a.last, a.kind))
+
+
 def lines_of(description: str) -> list[str]:
     parts = (html.unescape(_TAG.sub("", p)).strip() for p in _BR.split(description or ""))
     return [p for p in parts if p]

@@ -359,6 +359,10 @@ class LogaManager:
             )
 
         new = await client.call(fetch)
+        since = month_windows(today)[0][0]
+        new.absences = absences.keep_started(self.data.absences, new.absences, today, since)
+        if self.data.work_absences_known:
+            new.work_absences = absences.keep_started(self.data.work_absences, new.work_absences, today, since)
         if new.work_absences != self.data.work_absences:
             _LOGGER.info("LOGA: %d absences (before %d)", len(new.work_absences), len(self.data.work_absences))
         self.data = new
