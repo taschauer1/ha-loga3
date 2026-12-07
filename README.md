@@ -27,7 +27,9 @@ of Home Assistant. Entity names are translated (English, German).
 
 **Schedule** (Home Assistant's time zone): today's bookings every 5 minutes from 06:02 to 22:02, everything else at
 most once per hour. Absences cover the previous month to 12 months ahead. If a fetch fails, the last state stays, so
-automations that mirror the calendar never delete events just because LOGA is not answering.
+automations that mirror the calendar never delete events just because LOGA is not answering. LOGA only returns
+absences that have not started yet; an absence that has begun therefore stays as last known, and only a future one that
+LOGA no longer lists counts as cancelled.
 
 **Account safety:** a rejected login is never retried. The integration stops fetching and asks for the new password
 (*Re-authenticate*), so it cannot lock your account.
