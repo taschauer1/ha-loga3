@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from . import LogaConfigEntry
+from .absences import on_day
 from .entity import LogaEntity
 from .worktime import summarize
 
@@ -60,7 +61,7 @@ class LogaStatusSensor(LogaEntity, SensorEntity):
 
 
 class LogaPresenceSensor(LogaEntity, SensorEntity):
-    """Presence according to today's bookings: out (not there/left), work, pause."""
+    """Presence according to today's bookings: out (not there/left), work, pause; today's absence as attribute."""
 
     _attr_translation_key = "presence"
     _attr_device_class = SensorDeviceClass.ENUM
@@ -80,7 +81,12 @@ class LogaPresenceSensor(LogaEntity, SensorEntity):
         now = dt_util.now()
         s = summarize(self.manager.data.bookings, now)
         today = [b for b in self.manager.data.bookings if b.at.date() == now.date()]
+        # Every kind, holidays and sick leave included (the calendar leaves those out by default), so a dashboard
+        # can show "Feiertag" instead of "not there".
+        data = self.manager.data
+        absent = on_day(data.work_absences if data.work_absences_known else data.absences, now.date())
         return {
+            "abwesenheit_heute": ", ".join(dict.fromkeys(a.kind for a in absent)) or None,
             "seit": s.since.isoformat() if s.since else None,
             "letzte_buchung": s.last.text if s.last else None,
             "buchungen": [f"{b.at:%H:%M} {b.text}{' (beantragt)' if b.request else ''}" for b in today],

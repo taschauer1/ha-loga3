@@ -254,6 +254,17 @@ def test_started_absences_stay_when_loga_drops_them():
     assert absences.keep_started([], fetched, today, since) == fetched
 
 
+def test_absences_on_a_day_include_every_kind():
+    def a(kind, start, last):
+        return absences.Absence(kind=kind, start=date.fromisoformat(start), last=date.fromisoformat(last))
+
+    items = [a("Urlaub", "2026-12-07", "2026-12-07"), a("Feiertag", "2026-12-08", "2026-12-08"),
+             a("Krankenstand", "2026-12-08", "2026-12-10")]
+    assert [x.kind for x in absences.on_day(items, date(2026, 12, 8))] == ["Feiertag", "Krankenstand"]
+    assert [x.kind for x in absences.on_day(items, date(2026, 12, 10))] == ["Krankenstand"]
+    assert absences.on_day(items, date(2026, 12, 11)) == []
+
+
 def test_calendar_filter_follows_the_options():
     every = absences.parse(EVENTS, wanted=bool)
     data = Data(absences=absences.parse(EVENTS), work_absences=every, work_absences_known=True)

@@ -13,7 +13,7 @@ what your browser does.
 | Entity | Content |
 |---|---|
 | `calendar.loga` | One all-day event per absence (vacation, time off in lieu, training, …), title = kind as shown in LOGA. Public holidays and sick leave only if enabled in the options. |
-| `sensor.loga_anwesenheit` | Presence from today's bookings: `out`, `work`, `pause`; attributes `seit`, `letzte_buchung`, `buchungen`. |
+| `sensor.loga_anwesenheit` | Presence from today's bookings: `out`, `work`, `pause`; attributes `seit`, `letzte_buchung`, `buchungen` and `abwesenheit_heute` (today's absence of any kind, holidays and sick leave included, e.g. `Feiertag`; otherwise empty). |
 | `sensor.loga_arbeitszeit_heute` | Booked working time today in hours (without breaks; LOGA's own evaluation may differ). |
 | `sensor.loga_resturlaub` | Remaining vacation in days. |
 | `sensor.loga_zeitkonto` | Time account in decimal hours (`102,14` in LOGA = 102.14 h); attribute `konten` with all accounts. |

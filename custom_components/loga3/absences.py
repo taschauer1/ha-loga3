@@ -78,6 +78,11 @@ def select(items: list[Absence], holidays: bool = False, sick_leave: bool = Fals
     return [a for a in items if is_wanted(a.kind, holidays, sick_leave)]
 
 
+def on_day(items: list[Absence], day: date) -> list[Absence]:
+    """The absences covering the given day, of every kind in the list (holidays and sick leave too)."""
+    return [a for a in items if a.start <= day <= a.last]
+
+
 def keep_started(previous: list[Absence], fetched: list[Absence], today: date, since: date) -> list[Absence]:
     """The fetched absences plus known ones that have already begun (start <= today, last >= since).
 
