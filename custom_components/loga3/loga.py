@@ -63,6 +63,10 @@ class SessionExpired(LogaError):
     """Session expired or XSRF token no longer valid: log in again."""
 
 
+class RpcOutdated(LogaError):
+    """LOGA no longer knows the GWT call (new release under the same path): read the identifiers again."""
+
+
 def _millis() -> str:
     return str(int(time.time() * 1000))
 
@@ -107,11 +111,23 @@ def login_rpc_from_script(js: str) -> dict | None:
     # Obfuscated name of the service interface, right after the 'begin' statistics call
     after = js[policy.start(): policy.start() + 600]
     service = re.search(r"'begin'\)\);[^;]*;\w+\(\w+\.\w+,'([^']+)'\)", after)
-    # Type signatures of the parameters: the first five string literals after the method name
-    types = re.findall(r"\(\w+,'([^']*)'\)", js[method_at: method_at + 600])[:5]
-    if len(types) != 5:
+    # Type signatures of the parameters: as many string literals after the method name as the call announces
+    # (YB(l,7) on 2026-12-09: five strings and two booleans; before that four strings and one boolean)
+    window = js[method_at: method_at + 800]
+    count = re.search(r"\(\w+,(\d+)\)", window)
+    if not count:
+        return None
+    types = re.findall(r"\(\w+,'([^']*)'\)", window)[: int(count.group(1))]
+    if len(types) != int(count.group(1)) or types[:2] != ["a", "a"] or any(t not in ("a", "Z") for t in types):
         return None
     return {"policy": policy.group(1), "service": service.group(1) if service else "_", "types": types}
+
+
+def login_values(types: list[str], user: str, password_b64: str) -> list:
+    """Values for getLoginResponse: user and password first, every further string empty, every boolean false
+    (remember me, mobile device) - like the browser's login form."""
+    strings = iter([user, password_b64])
+    return [next(strings, "") if t == "a" else False for t in types]
 
 
 def xsrf_policies_from_script(js: str, permutation: str) -> list[str] | None:
@@ -127,6 +143,8 @@ def xsrf_policies_from_script(js: str, permutation: str) -> list[str] | None:
 def login_result(text: str) -> str | None:
     """None = logged in, otherwise LOGA's error key (e.g. login.error.badloginorpassword)."""
     if not text.startswith("//OK"):
+        if "IncompatibleRemoteServiceException" in text:
+            raise RpcOutdated("LOGA login: interface changed")
         raise LogaError("LOGA login: server error")
     if "login.error.okloginandpassword" in text:
         return None
@@ -274,21 +292,32 @@ class LogaClient:
             raise LogaError("LOGA login page not recognized (check the address)")
         module_base = urljoin(self.base, match.group(1))
 
-        rpc = self.rpc_cache.get("login")
-        if not rpc or rpc.get("module_base") != module_base:
-            rpc = await self._discover_login_rpc(module_base)
-            self.rpc_cache["login"] = rpc
+        for attempt in range(2):
+            rpc = self.rpc_cache.get("login")
+            if not rpc or rpc.get("module_base") != module_base:
+                rpc = await self._discover_login_rpc(module_base)
+                self.rpc_cache["login"] = rpc
 
-        body = gwt_request(
-            module_base, rpc["policy"], rpc["service"], "getLoginResponse", rpc["types"],
-            # The login page sends the password Base64-encoded (UTF-8), not in plain text
-            [self.user, base64.b64encode(self.password.encode()).decode(), "", "", False],
-        )
-        text = await self._text(
-            "POST", urljoin(module_base, "LoginSrv"), data=body.encode(), headers=self._gwt_headers(module_base, rpc)
-        )
-        if (error := login_result(text)) is not None:
-            raise LoginRejected(f"LOGA login rejected for {self.user}: {error}")
+            body = gwt_request(
+                module_base, rpc["policy"], rpc["service"], "getLoginResponse", rpc["types"],
+                # The login page sends the password Base64-encoded (UTF-8), not in plain text
+                login_values(rpc["types"], self.user, base64.b64encode(self.password.encode()).decode()),
+            )
+            text = await self._text(
+                "POST", urljoin(module_base, "LoginSrv"), data=body.encode(),
+                headers=self._gwt_headers(module_base, rpc),
+            )
+            try:
+                error = login_result(text)
+            except RpcOutdated:
+                # Not a login attempt for LOGA (the call was not understood), so retrying is safe
+                self.rpc_cache.pop("login", None)
+                if attempt:
+                    raise
+                continue
+            if error is not None:
+                raise LoginRejected(f"LOGA login rejected for {self.user}: {error}")
+            return
 
     async def _fetch_xsrf(self, module_base: str) -> str:
         rpc = self.rpc_cache.get("xsrf")

@@ -35,6 +35,45 @@ def test_login_request_shape_matches_the_browser():
     assert body == "7|1|9|https://x/Login/|E1DE55D613C4F27162BFDC93ACEC979B|_|getLoginResponse|a|Z|USER|cGFzcw==||1|2|3|4|5|5|5|5|5|6|7|8|9|9|0|"
 
 
+def _login_script(count: int, types: list[str]) -> str:
+    params = "".join(f"KB(m,''+AB(m,'{t}'));" for t in types)
+    return (
+        "x=dg('LoginSrv',null,'7B912D54240CCFE040E117D44D55322D');"
+        f"function mK(b,c){{var k,l,m;l=new ZB(b,'getLoginResponse');try{{m=YB(l,{count});{params}"
+        "KB(m,''+AB(m,c));KB(m,''+AB(m,d));OB(m.a,h?'1':'0');XB(l,j,(mC(),iC))}catch(a){}}"
+    )
+
+
+def test_login_rpc_reads_as_many_types_as_announced():
+    # 2026-12-09: five strings, two booleans (as in the LOGA script); before: four strings, one boolean
+    new = loga.login_rpc_from_script(_login_script(7, ["a"] * 5 + ["Z", "Z"]))
+    assert new["policy"] == "7B912D54240CCFE040E117D44D55322D"
+    assert new["types"] == ["a", "a", "a", "a", "a", "Z", "Z"]
+    assert loga.login_rpc_from_script(_login_script(5, ["a"] * 4 + ["Z"]))["types"] == ["a", "a", "a", "a", "Z"]
+    assert loga.login_rpc_from_script(_login_script(7, ["a"] * 5)) is None
+
+
+def test_login_values_follow_the_types():
+    assert loga.login_values(["a"] * 5 + ["Z", "Z"], "USER", "cGFzcw==") == ["USER", "cGFzcw==", "", "", "", False, False]
+    assert loga.login_values(["a"] * 4 + ["Z"], "USER", "cGFzcw==") == ["USER", "cGFzcw==", "", "", False]
+
+
+def test_outdated_login_call_is_recognized():
+    ex = '//EX[2,1,["com.google.gwt.user.client.rpc.IncompatibleRemoteServiceException/3936916533","out of date"],0,7]'
+    try:
+        loga.login_result(ex)
+        raise AssertionError("expected RpcOutdated")
+    except loga.RpcOutdated:
+        pass
+    try:
+        loga.login_result('//EX[1,["java.lang.NullPointerException"],0,7]')
+        raise AssertionError("expected LogaError")
+    except loga.RpcOutdated:
+        raise AssertionError("not an interface change")
+    except loga.LogaError:
+        pass
+
+
 def test_permutation_for_de_at_safari_comes_first():
     candidates = loga.permutation_candidates(NOCACHE)
     assert candidates[:4] == [
