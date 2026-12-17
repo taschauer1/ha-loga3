@@ -260,6 +260,21 @@ def test_terminal_reads_the_contract_once_and_then_reloads():
 
 def test_empty_account_list_keeps_the_last_balance():
     # LOGA sometimes returns [] in the evening (2026-12-03) - the time account must not disappear then
+    # Format since 2026-12 (live answer of 2026-12-17): one list per day, the latest day counts, unit "h".
+    per_day = {
+        "dateFrom": "2026-12-16",
+        "dateKontoMap": {
+            "2026-12-17": [{"kontoName": "Saldo Vortag", "kontoValue": "119,68h", "status": "NOT_DEFINED"}],
+            "2026-12-16": [{"kontoName": "Saldo Vortag", "kontoValue": "117,68h", "status": "NOT_DEFINED"}],
+        },
+        "showYesterdayAsDefault": False,
+    }
+    assert worktime.accounts_of(per_day) == {"Saldo Vortag": 119.68}
+    assert worktime.accounts_of({"dateKontoMap": {"2026-12-17": [{"kontoName": "Saldo", "kontoValue": "-3,5 h"}]}}) == {
+        "Saldo": -3.5
+    }
+    assert worktime.accounts_of({"dateKontoMap": {}}) == {}
+    assert worktime.accounts_of({"something": "else"}) == {}
     previous = worktime.accounts_of([{"key": "Saldo Vortag", "value": "103,99"}])
     assert worktime.accounts_or_previous(worktime.accounts_of([]), previous) == {"Saldo Vortag": 103.99}
     assert worktime.accounts_or_previous(worktime.accounts_of(None), previous) == {"Saldo Vortag": 103.99}

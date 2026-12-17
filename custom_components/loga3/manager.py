@@ -345,12 +345,16 @@ class LogaManager:
                 for absence in absences.parse(events, wanted=bool):
                     every[absence.key] = absence
             profile = await c.profile()
+            raw_accounts = await c.accounts()
+            accounts = worktime.accounts_of(raw_accounts)
+            if raw_accounts and not accounts:
+                _LOGGER.warning("LOGA: time account in an unknown format, keeping the last state: %.300s", raw_accounts)
             return Data(
                 absences=sorted(found.values(), key=lambda a: (a.start, a.last, a.kind)),
                 work_absences=sorted(every.values(), key=lambda a: (a.start, a.last, a.kind)),
                 work_absences_known=True,
                 vacation_left=loga.parse_decimal((profile or {}).get("restUrlaub")),
-                accounts=worktime.accounts_or_previous(worktime.accounts_of(await c.accounts()), self.data.accounts),
+                accounts=worktime.accounts_or_previous(accounts, self.data.accounts),
                 bookings=self.data.bookings,
                 documents=worktime.documents_of(await c.documents()),
                 tasks=worktime.count_of(await c.tasks()),

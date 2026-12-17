@@ -112,9 +112,26 @@ def documents_of(data: list | None) -> list[Document]:
     return sorted(result, key=lambda d: d.created or date.min, reverse=True)
 
 
-def accounts_of(data: list | None) -> dict[str, float | None]:
-    """kontos/konto: [{"key": "Saldo Vortag", "value": "102,14"}] -> {"Saldo Vortag": 102.14} (comma = decimal hours)."""
-    return {str(a.get("key")): parse_decimal(a.get("value")) for a in data or [] if isinstance(a, dict) and a.get("key")}
+def accounts_of(data: list | dict | None) -> dict[str, float | None]:
+    """kontos/konto -> {"Saldo Vortag": 102.14} (comma = decimal hours). Two formats:
+
+    until 2026-12: [{"key": "Saldo Vortag", "value": "102,14"}]
+    since 2026-12: {"dateKontoMap": {"2026-12-16": [{"kontoName": "Saldo Vortag", "kontoValue": "117,68h"}],
+                                     "2026-12-17": [...]}, ...} - one list per day, the latest day counts.
+    """
+    if isinstance(data, dict):
+        per_day = data.get("dateKontoMap")
+        if not isinstance(per_day, dict) or not per_day:
+            return {}
+        data = per_day[max(per_day)]
+    result: dict[str, float | None] = {}
+    for a in data if isinstance(data, list) else []:
+        if not isinstance(a, dict):
+            continue
+        key = a.get("key") or a.get("kontoName")
+        if key:
+            result[str(key)] = parse_decimal(a.get("value", a.get("kontoValue")))
+    return result
 
 
 def accounts_or_previous(new: dict[str, float | None], previous: dict[str, float | None]) -> dict[str, float | None]:

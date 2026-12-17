@@ -161,12 +161,12 @@ def xsrf_token(text: str) -> str | None:
 
 
 def parse_decimal(value: Any) -> float | None:
-    """LOGA numbers come as "102,14" or as a number."""
+    """LOGA numbers come as "102,14", with a unit ("119,68h", since December 2026) or as a number."""
     if isinstance(value, (int, float)):
         return float(value)
     if isinstance(value, str):
         try:
-            return float(value.strip().replace(".", "").replace(",", "."))
+            return float(re.sub(r"\s*[A-Za-z]+$", "", value.strip()).replace(".", "").replace(",", "."))
         except ValueError:
             return None
     return None
